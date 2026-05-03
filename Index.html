@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wholesale Inventory Management</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      padding: 30px 20px 10px 20px;
+      background: #2563eb;
+      color: white;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px 20px;
+    }
+    .card {
+      background: #fff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card h2 {
+      margin: 0 0 20px 0;
+      font-size: 22px;
+      font-weight: 600;
+      color: #1f2937;
+      text-align: center;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      width: 100%;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px #bfdbfe;
+    }
+    button {
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 100px;
+    }
+    button#findBtn {
+      background: #2563eb;
+      color: white;
+    }
+    button#findBtn:hover {
+      background: #1d4ed8;
+    }
+    button.secondary {
+      background: #10b981;
+      color: white;
+    }
+    button.secondary:hover {
+      background: #059669;
+    }
+    .message {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #f9fafb;
+      color: #4b5563;
+      font-size: 14px;
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2563eb;
+    }
+    thead {
+      background: #2563eb;
+      color: white;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 14px;
+      border: 1px solid #2563eb;
+    }
+    tbody tr:nth-child(even) {
+      background: #f9fafb;
+    }
+    tbody tr:hover {
+      background: #eef2ff;
+    }
+    .total {
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #111827;
+      text-align: center;
+    }
+    .footer {
+      margin-top: 24px;
+      padding-top: 12px;
+      border-top: 1px solid #d1d5db;
+      font-size: 14px;
+      color: #1f2937;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .footer a {
+      color: #2563eb;
+      text-decoration: none;
+    }
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>Wholesale Inventory Management</header>
+
+  <div class="container">
+    <div class="card">
+      <h2>📦 Article Finder</h2>
+      <div class="controls">
+        <input id="articleInput" type="text" placeholder="Article number (e.g. D-2006)" />
+        <button id="findBtn" disabled>Find</button>
+        <button id="clearBtn" class="secondary">Clear</button>
+      </div>
+      <div id="resultArea" class="message">⏳ Loading JSON file...</div>
+
+      <div class="footer">
+        Created by Murtuja Hasami<br>
+        Email: <a href="mailto:murtujaali720@gmail.com">murtujaali720@gmail.com</a><br>
+        Phone: 7040176371
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawData = null;
+    const articleInput = document.getElementById('articleInput');
+    const findBtn = document.getElementById('findBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultArea = document.getElementById('resultArea');
+
+    const jsonURL = "https://murtuja786.github.io/wholesale-inventory-management/live_inventory_data.json";
+
+    async function loadJSON() {
+      try {
+        resultArea.innerHTML = '<div class="message">⏳ Loading JSON file...</div>';
+        const res = await fetch(jsonURL);
+        if (!res.ok) throw new Error("HTTP error " + res.status);
+        rawData = await res.json();
+        resultArea.innerHTML = '<div class="message">✅ JSON file loaded. Enter an article number and click Find.</div>';
+        findBtn.disabled = false;
+      } catch (err) {
+        resultArea.innerHTML = '<div class="message">❌ Error loading JSON: ' + err.message + '</div>';
+      }
+    }
+
+    loadJSON();
+
+    function renderTable(rows, lastUpdated) {
+      if (!rows.length) {
+        resultArea.innerHTML = '<div class="message">❌ No records found.</div>';
+        return;
+      }
+
+      let total = 0;
+      rows.forEach(r => total += (parseInt(r.qty) || 0));
+
+      let html = '';
+      if (lastUpdated) {
+        html += `<div class="message">🕒 Last updated: ${lastUpdated}</div>`;
+      }
+      html += `<div class="total">🔢 Total Quantity: ${total}</div>`;
+      html += `<table>
+        <thead>
+          <tr><th>SKU</th><th>Quantity</th></tr>
+        </thead>
+        <tbody>`;
+      rows.forEach(r => {
+        const rowStyle = (parseInt(r.qty) === 0) ? 'style="color:#f87171;font-weight:bold;"' : '';
+        html += `<tr ${rowStyle}><td>${r.sku || ""}</td><td>${r.qty ?? ""}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      resultArea.innerHTML = html;
+    }
+
+    findBtn.addEventListener('click', () => {
+      const q = articleInput.value.trim();
+      if (!q) {
+        resultArea.innerHTML = '<div class="message">⚠️ Please enter an article number.</div>';
+        return;
+      }
+      if (!rawData) {
+        resultArea.innerHTML = '<div class="message">⚠️ JSON file is not loaded yet.</div>';
+        return;
+      }
+
+      const products = rawData.products || rawData;
+      let target = products[q] || products[Object.keys(products).find(k => k.toLowerCase() === q.toLowerCase())];
+
+      if (!target) {
+        resultArea.innerHTML = '<div class="message">❌ Article "' + q + '" not found.</div>';
+        return;
+      }
+
+      const rows = [];
+      for (const id in target) {
+        const item = target[id];
+        if (item && item.sku !== "Total" && item.asin !== "nan") {
+          rows.push({ sku: item.sku, qty: item.qty });
+        }
+      }
+
+      renderTable(rows, rawData.last_updated || rawData.lastUpdated || rawData['last_updated']);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      articleInput.value = "";
+      resultArea.innerHTML = '<div class="message">🧹 Cleared. Enter a new article number.</div>';
+    });
+  </script>
+</body>
+</html>
